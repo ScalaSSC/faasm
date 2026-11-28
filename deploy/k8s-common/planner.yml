@@ -20,7 +20,7 @@ spec:
             - control
   containers:
     - name: planner
-      image: tqiunimelb/planner:0.3.29
+      image: tqiunimelb/planner:0.3.30
       ports:
         - containerPort: 8081
       env:
