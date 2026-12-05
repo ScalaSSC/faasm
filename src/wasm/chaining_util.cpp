@@ -1,4 +1,5 @@
 #include <conf/FaasmConfig.h>
+#include <faabric/batch-scheduler/StateAwareScheduler.h>
 #include <faabric/executor/ExecutorContext.h>
 #include <faabric/planner/PlannerClient.h>
 #include <faabric/scheduler/Scheduler.h>
@@ -153,6 +154,8 @@ int makeChainedCallBatch()
     // since the scheduling doesn't care about the batch function name
 
     std::vector<std::unique_ptr<faabric::Message>> chainedMessages;
+    // ModeFlux: how many requests each caller>callee edge set off.
+    std::map<std::string, int64_t> chainedEdges;
 
     // Prepare each message
     for (size_t i = 0; i < chainedMsgId.size(); i++) {
@@ -170,6 +173,9 @@ int makeChainedCallBatch()
 
         assert(!user.empty());
         assert(!functionName.empty());
+
+        chainedEdges[faabric::batch_scheduler::StateAwareScheduler::fluxEdgeKey(
+          user + "_" + originalCall->function(), user + "_" + functionName)]++;
 
         // Create the message
         faabric::Message msg =
@@ -229,8 +235,9 @@ int makeChainedCallBatch()
     context->chainedInput.clear();
 
     if (chainedMessages.size() > 0) {
-        faabric::scheduler::getScheduler().enqueueChainedCalls(
-          std::move(chainedMessages));
+        auto& scheduler = faabric::scheduler::getScheduler();
+        scheduler.recordChainedCallsFlux(chainedEdges);
+        scheduler.enqueueChainedCalls(std::move(chainedMessages));
     }
 
     return 0;
