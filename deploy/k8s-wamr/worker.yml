@@ -42,7 +42,7 @@ spec:
               weight: 100
 
       containers:
-        - image: tqiunimelb/worker:0.3.41
+        - image: tqiunimelb/worker:0.3.42
           name: faasm-worker
           ports:
             - containerPort: 8080
